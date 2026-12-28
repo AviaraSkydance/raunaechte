@@ -1,6 +1,6 @@
 import * as speicher from "./speicher.js";
 
-const FASSUNG = "0.1";
+const FASSUNG = "0.2";
 const BEISPIELE = ["Mehr Zeit am Meer", "Jede Woche ein Brief", "Ein ruhiger Frühling"];
 const $ = (id) => document.getElementById(id);
 const zeit = (d) => new Date(d).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "medium" });
@@ -80,21 +80,63 @@ document.addEventListener("visibilitychange", () => {
 });
 addEventListener("pagehide", sichereAblage);
 
+// Kurzes Protokoll für den Testbericht. Es übersteht Löschen und Neuladen.
+const ABLAUF = "speichertest-ablauf";
+function notieren(text) {
+  try {
+    const alt = JSON.parse(localStorage.getItem(ABLAUF) ?? "[]");
+    localStorage.setItem(ABLAUF, JSON.stringify([...alt, `${zeit(Date.now())} ${text}`].slice(-25)));
+  } catch {}
+}
+function ablauf() {
+  try {
+    return JSON.parse(localStorage.getItem(ABLAUF) ?? "[]");
+  } catch {
+    return [];
+  }
+}
+const kurz = () => `Eintrag ${stand.eintrag.length} Zeichen, ${stand.wuensche.length} gefaltet, ${stand.verbrannt} verbrannt`;
+
+function dateiname() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `raunaechte-sicherung-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.json`;
+}
+
+function herunterladen(name, text) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
 $("sichern").addEventListener("click", async () => {
   try {
+    const name = dateiname();
+    // Die Auswahl muss direkt auf das Antippen folgen, sonst lehnt der Browser sie ab.
+    const ziel = window.showSaveFilePicker
+      ? await showSaveFilePicker({ id: "sicherung", suggestedName: name, types: [{ description: "Sicherung", accept: { "application/json": [".json"] } }] })
+      : null;
     await sichereAblage();
     const text = await speicher.sicherungErzeugen(stand);
-    const jetzt = new Date();
-    const p = (n) => String(n).padStart(2, "0");
-    const name = `raunaechte-sicherung-${jetzt.getFullYear()}-${p(jetzt.getMonth() + 1)}-${p(jetzt.getDate())}-${p(jetzt.getHours())}${p(jetzt.getMinutes())}${p(jetzt.getSeconds())}.json`;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    melden("gesichert", `Datei erstellt: ${name}. Schau nach, ob sie bei den Downloads liegt.`);
+    if (!ziel) {
+      herunterladen(name, text);
+      melden("gesichert", `Datei erstellt: ${name}. Schau nach, ob sie bei den Downloads liegt.`);
+      notieren(`Sicherung als Download: ${kurz()}`);
+      return;
+    }
+    const datei = await ziel.createWritable();
+    await datei.write(text);
+    await datei.close();
+    // Zurücklesen: Nur eine lesbare Datei gilt als Sicherung.
+    await speicher.sicherungLesen(await (await ziel.getFile()).text());
+    melden("gesichert", `Gesichert und geprüft: ${ziel.name}`);
+    notieren(`Sicherung am gewählten Ort, geprüft: ${kurz()}`);
   } catch (e) {
+    if (e.name === "AbortError") return melden("gesichert", "Abgebrochen, es wurde nichts gesichert.");
     melden("gesichert", `Sicherung fehlgeschlagen: ${e.message}`, true);
+    notieren(`Sicherung fehlgeschlagen: ${e.name} ${e.message}`);
   }
 });
 
@@ -114,6 +156,7 @@ $("ja").addEventListener("click", async () => {
     offen = false;
     await laeuft;
     await speicher.allesLoeschen();
+    notieren("Alles gelöscht");
     bereit = false;
     stand = speicher.leererStand();
     zeigen();
@@ -128,11 +171,21 @@ $("ja").addEventListener("click", async () => {
 });
 $("neu").addEventListener("click", () => location.reload());
 
-$("holen").addEventListener("click", () => $("datei").click());
+$("holen").addEventListener("click", async () => {
+  if (!window.showOpenFilePicker) return $("datei").click();
+  try {
+    const [wahl] = await showOpenFilePicker({ id: "sicherung" });
+    await pruefen(await wahl.getFile());
+  } catch (e) {
+    if (e.name !== "AbortError") melden("geholt", `Auswahl fehlgeschlagen: ${e.message}`, true);
+  }
+});
 $("datei").addEventListener("change", async (ev) => {
   const datei = ev.target.files[0];
   ev.target.value = "";
-  if (!datei) return;
+  if (datei) await pruefen(datei);
+});
+async function pruefen(datei) {
   $("einspielen").hidden = true;
   try {
     gelesen = await speicher.sicherungLesen(await datei.text());
@@ -144,7 +197,7 @@ $("datei").addEventListener("change", async (ev) => {
   } catch (e) {
     melden("geholt", `${e.message} Es wurde nichts geändert.`, true);
   }
-});
+}
 $("einspielennein").addEventListener("click", () => ($("einspielen").hidden = true));
 $("einspielenja").addEventListener("click", async () => {
   try {
@@ -155,6 +208,7 @@ $("einspielenja").addEventListener("click", async () => {
     $("einspielen").hidden = true;
     melden("gespeichert", stand.geaendert ? `Gespeichert: ${zeit(stand.geaendert)}` : "");
     melden("geholt", "Wiederhergestellt. Vergleich den Eintrag und die Zettel oben.");
+    notieren(`Wiederhergestellt: ${kurz()}`);
   } catch (e) {
     melden("geholt", `Wiederherstellen fehlgeschlagen: ${e.message}`, true);
   }
@@ -176,12 +230,11 @@ $("kopieren").addEventListener("click", async () => {
   const text = [
     `Speichertest ${FASSUNG}, ${zeit(Date.now())}`,
     `Notizen: ${$("notiz").value.trim() || "keine"}`,
-    `Start: ${$("start").textContent}`,
     `Ansicht: ${alsApp() ? "App vom Startbildschirm" : "Browser"}`,
     `Dauerhafter Speicher: ${dauerhaft}`,
-    `Letzte Änderung: ${stand.geaendert ? zeit(stand.geaendert) : "keine"}; ${$("zettel").textContent}`,
-    `Sicherung: ${$("gesichert").textContent || "in dieser Sitzung keine"}`,
-    `Wiederherstellen: ${$("geholt").textContent || "in dieser Sitzung nicht"}`,
+    `Jetzt: ${kurz()}`,
+    "Ablauf:",
+    ...ablauf(),
     `Browser: ${navigator.userAgent}`,
   ].join("\n");
   try {
@@ -192,6 +245,19 @@ $("kopieren").addEventListener("click", async () => {
   }
 });
 
+// Chrome meldet, wenn sich die Seite als App installieren lässt. Sonst bleibt der Knopf weg.
+let einladung;
+addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  einladung = e;
+  $("installieren").hidden = false;
+});
+addEventListener("appinstalled", () => ($("installieren").hidden = true));
+$("installieren").addEventListener("click", async () => {
+  $("installieren").hidden = true;
+  await einladung?.prompt();
+});
+
 let bereit = false;
 async function start() {
   try {
@@ -199,6 +265,7 @@ async function start() {
     bereit = true;
     zeigen();
     for (const id of ["eintrag", "sichern", "loeschen", "holen"]) $(id).disabled = false;
+    notieren(`Geöffnet (${alsApp() ? "App" : "Browser"}): ${kurz()}`);
     melden("start", stand.geaendert ? `Geöffnet ${zeit(Date.now())}. Stand vom ${zeit(stand.geaendert)} gefunden.` : `Geöffnet ${zeit(Date.now())}. Noch nichts gespeichert.`);
   } catch (e) {
     melden("start", `Speichern ist hier nicht möglich: ${e?.message ?? e}`, true);

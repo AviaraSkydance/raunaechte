@@ -32,6 +32,7 @@ button:disabled{opacity:.45}
 <main>
 <h1>Speichertest</h1>
 <p class="status" id="start">Wird geladen …</p>
+<button id="installieren" hidden>Als App installieren</button>
 
 <section>
 <h2>1 Eintrag speichern</h2>
@@ -51,7 +52,7 @@ button:disabled{opacity:.45}
 
 <section>
 <h2>3 Sicherung speichern</h2>
-<p>Das Handy legt eine Datei bei den Downloads ab.</p>
+<p>Du bestimmst, wo die Datei liegt. Kann der Browser das nicht, landet sie bei den Downloads.</p>
 <button id="sichern" disabled>Sicherung speichern</button>
 <p class="status" id="gesichert" role="status"></p>
 </section>
@@ -75,7 +76,7 @@ button:disabled{opacity:.45}
 <h2>5 Wiederherstellen</h2>
 <p>Wähl die Datei aus Schritt 3 aus.</p>
 <button id="holen" disabled>Sicherung auswählen</button>
-<input type="file" id="datei" hidden>
+<input type="file" id="datei" accept="application/json,.json" hidden>
 <div id="einspielen" hidden>
 <p id="einspieltext" style="margin-top:14px"></p>
 <button id="einspielenja">Wiederherstellen</button>

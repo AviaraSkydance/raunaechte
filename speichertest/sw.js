@@ -1,5 +1,5 @@
 // Zuerst Netz, ohne Netz die letzte geladene Fassung.
-const LAGER = "speichertest-0.1";
+const LAGER = "speichertest-0.2";
 const DATEIEN = ["./", "index.html", "seite.js", "speicher.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(LAGER).then((c) => c.addAll(DATEIEN)).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) =>
