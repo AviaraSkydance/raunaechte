@@ -7,10 +7,12 @@ h1{font-size:26px;margin:0 0 6px}h2{font-size:20px;margin:28px 0 8px}p{margin:0 
 button{display:block;width:100%;min-height:54px;margin:10px 0;border:1px solid #ffd98a;border-radius:27px;background:#ffd98a;color:#10263b;font:600 18px system-ui,sans-serif}
 button.z{background:none;color:#ffd98a}button[hidden]{display:none}
 #erg{border:1px solid #47708c;border-radius:14px;padding:14px 16px;background:#1b3b56}
+#wo{font-weight:700;color:#ffd98a}
 #log{padding:0;margin:0;list-style:none;overflow-wrap:anywhere;font-size:16px}#log li{border-top:1px solid #2f5470;padding:8px 0}
 </style></head><body>
 <h1>Sicherungstest</h1>
 <p>Diese Seite prüft nur, ob das Handy die Erlaubnis zum Speichern behält. Deine Einträge in der Raunächte-App berührt sie nicht.</p>
+<p id="wo"></p>
 <div id="erg" role="status">Einen Moment …</div>
 <button id="waehl">Datei wählen</button>
 <button id="erl" hidden>Erlaubnis erneut geben</button>
@@ -25,22 +27,27 @@ const setz=async(k,v)=>{const d=await db;return new Promise((ok,no)=>{const t=d.
 const erlaubnis={granted:"erteilt",prompt:"muss neu gegeben werden",denied:"verweigert"};
 let log=[],h=null;
 const app=matchMedia("(display-mode: standalone)").matches?"als App":"im Browser";
+$("#wo").textContent=app==="als App"?"Du bist hier in der App vom Startbildschirm. Genau so ist es richtig.":"Du bist hier im Browser. Für den Test bitte vom Startbildschirm öffnen.";
 const zeig=()=>{$("#log").replaceChildren(...log.slice().reverse().map(t=>{const l=document.createElement("li");l.textContent=t;return l}))};
 const merk=async t=>{log.push(new Date().toLocaleString("de-DE")+", "+app+": "+t);await setz("log",log);zeig()};
 const sag=t=>{$("#erg").textContent=t};
-const schreib=async()=>{const text="Sicherungstest, geschrieben "+new Date().toISOString();const w=await h.createWritable();await w.write(text);await w.close();if(await(await h.getFile()).text()!==text)throw new Error("Inhalt stimmt nicht")};
+const warte=ms=>new Promise(ok=>setTimeout(ok,ms));
+const schreibt=async()=>{const text="Sicherungstest, geschrieben "+new Date().toISOString();const w=await h.createWritable();await w.write(text);await w.close();
+ let g="";for(const ms of [0,500,2000]){await warte(ms);try{g=await(await h.getFile()).text()}catch(e){g="nicht lesbar, "+fehl(e)}if(g===text)return ms?" (Inhalt erst beim erneuten Lesen richtig)":""}
+ throw new Error("Inhalt stimmt nicht, "+g.length+" statt "+text.length+" Zeichen, gelesen: "+g.slice(0,80))};
+const schreib=()=>navigator.locks?navigator.locks.request("schreiben",schreibt):schreibt();
 const fehl=e=>(e&&e.name||"Fehler")+(e&&e.message?" ("+e.message+")":"");
 $("#waehl").onclick=async()=>{
  if(!window.showSaveFilePicker){sag("Dieser Browser kann den Speicherort nicht wählen. Bitte in Chrome öffnen.");return merk("Dateiauswahl fehlt")}
- try{h=await showSaveFilePicker({suggestedName:"sicherungstest.txt",types:[{description:"Text",accept:{"text/plain":[".txt"]}}]});await schreib();await setz("h",h);$("#erl").hidden=true;await merk("Datei gewählt und beschrieben");sag("Die Datei ist angelegt. Schließ jetzt die Seite ganz und öffne sie wieder.")}
+ try{h=await showSaveFilePicker({suggestedName:"sicherungstest.txt",types:[{description:"Text",accept:{"text/plain":[".txt"]}}]});const n=await schreib();await setz("h",h);$("#erl").hidden=true;await merk("Datei gewählt und beschrieben"+n);sag("Die Datei ist angelegt. Schließ jetzt die Seite ganz und öffne sie wieder.")}
  catch(e){if(e.name==="AbortError")return sag("Es wurde keine Datei gewählt.");await merk("Schreiben nach der Auswahl: "+fehl(e));sag("Das Schreiben hat nicht geklappt.")}};
-$("#erl").onclick=async()=>{try{const p=await h.requestPermission({mode:"readwrite"});if(p==="granted"){await schreib();$("#erl").hidden=true;await merk("Erlaubnis nach Tippen erteilt, gesichert");sag("Gesichert. Schließ die Seite noch einmal ganz und öffne sie wieder.")}else{await merk("Erlaubnis nach Tippen: "+erlaubnis[p]);sag("Ohne Erlaubnis kann die Seite nicht sichern.")}}catch(e){await merk("Erlaubnis nach Tippen: "+fehl(e));sag("Das hat nicht geklappt.")}};
+$("#erl").onclick=async()=>{try{const p=await h.requestPermission({mode:"readwrite"});if(p==="granted"){const n=await schreib();$("#erl").hidden=true;await merk("Erlaubnis nach Tippen erteilt, gesichert"+n);sag("Gesichert. Schließ die Seite noch einmal ganz und öffne sie wieder.")}else{await merk("Erlaubnis nach Tippen: "+erlaubnis[p]);sag("Ohne Erlaubnis kann die Seite nicht sichern.")}}catch(e){await merk("Erlaubnis nach Tippen: "+fehl(e));sag("Das hat nicht geklappt.")}};
 $("#kop").onclick=async()=>{const t=log.join("\n")||"leer";try{await navigator.clipboard.writeText(t);$("#kop").textContent="Kopiert"}catch{$("#kop").textContent="Kopieren geht hier nicht, bitte ein Bildschirmfoto machen"}};
 (async()=>{try{log=await lies("log")||[];zeig();h=await lies("h")||null;
  if(!h)return sag("Tippe auf „Datei wählen“ und speichere die kleine Testdatei.");
  $("#waehl").classList.add("z");$("#waehl").textContent="Andere Datei wählen";
  const p=await h.queryPermission({mode:"readwrite"});
  if(p!=="granted"){$("#erl").hidden=false;await merk("Geöffnet, Erlaubnis "+(erlaubnis[p]||p));return sag("Die Erlaubnis ist nach dem Schließen weg. Tippe auf „Erlaubnis erneut geben“.")}
- await schreib();await merk("Geöffnet, ohne Tippen gesichert");sag("Es klappt: Die Seite hat gerade ohne Tippen gesichert.")
+ const n=await schreib();await merk("Geöffnet, ohne Tippen gesichert"+n);sag("Es klappt: Die Seite hat gerade ohne Tippen gesichert.")
 }catch(e){await merk("Beim Öffnen: "+fehl(e)).catch(()=>{});sag("Beim Öffnen ist ein Fehler aufgetreten. Er steht im Verlauf.")}})();
 </script></body></html>
