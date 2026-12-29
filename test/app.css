@@ -254,3 +254,8 @@ details>:not(summary){padding-bottom:16px;display:block}
 .lasche{position:absolute;left:0;top:44%;z-index:8;width:30px;height:60px;display:grid;place-items:center start}
 .lasche span{width:20px;height:44px;border-radius:0 10px 10px 0;background:#f2ecd0;color:#10263b;opacity:.55;display:grid;place-items:center}
 .lasche svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vorz{margin:0;text-align:center;font-weight:600;letter-spacing:.06em;opacity:.8}
+.app .gross .rk h1{font-size:calc(var(--t1)*1.25)}.gross{display:grid;gap:4px}
+.phas{margin:0;text-align:center;color:#fff;font-weight:600}.phin{margin:0;text-align:center;color:#fff;text-wrap:pretty}
+.buch .pg .ft [data-bl]{font-size:34px!important;line-height:1;width:52px;height:46px;min-height:46px;border-radius:14px;background:#10263b;color:#f2ecd0;padding:0 0 5px}
+.abk{margin-top:18px;display:flex;align-items:center;justify-content:center;gap:8px}.abk.ist{background:#f0cd7a;color:#10263b;border-color:#f0cd7a}.abk svg{width:20px;height:20px}
