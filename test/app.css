@@ -299,9 +299,9 @@ details>:not(summary){padding-bottom:16px;display:block}
 .bgr button{min-width:46px;text-align:center;font-family:Marcellus,serif;line-height:1}
 .bgr button i{font:400 17px/1 Marcellus,serif}.bgr button:last-child i{font-size:27px}.bgr button{display:grid;place-items:center}
 .bgr button:disabled{opacity:.35}
-.buch .pg{font-size:calc(max(16px,.94em)*var(--bg,1))}
+.buch .pg{font-size:calc(max(16px,.94em)*var(--bschr,1))}
 .buch .pg .ft button,.buch .pg .ft span{font-size:14.5px}
-.buch .pg h4{font-size:calc(24px*(.5 + .5*var(--bg,1)))}
+.buch .pg h4{font-size:calc(24px*(.5 + .5*var(--bschr,1)))}
 .buch .pg .tit{flex:1 1 0;min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;border:1.5px solid #b98f3e;outline:1px solid #b98f3e88;outline-offset:-6px;border-radius:6px;padding:20px 16px;font-size:16px}
 .buch .tit .bild{width:100%;border-radius:120px 120px 8px 8px;aspect-ratio:auto;flex:1 1 200px;min-height:84px;max-height:215px}
 .buch .fl2 .tit .bild{flex:none;height:190px}
@@ -315,7 +315,7 @@ details>:not(summary){padding-bottom:16px;display:block}
 .tit.zu .tt{filter:blur(7px);user-select:none}
 .buch .sek{display:grid;justify-items:center;gap:6px;text-align:center;color:#d9a441;padding-top:2px}
 .buch .sek>svg{width:74px;height:74px;overflow:visible}
-.buch .sek h5{font-size:calc(27px*(.6 + .4*var(--bg,1)))!important;color:#14324a;margin:0!important}
+.buch .sek h5{font-size:calc(27px*(.6 + .4*var(--bschr,1)))!important;color:#14324a;margin:0!important}
 .buch .sek .orn{width:62%;margin-bottom:4px}
 .buch .fl2 .sek{margin:34px 0 12px}.buch .fl2 .tit{min-height:0;margin:0 0 18px}.buch .fl2 h4+.tit .tt,.buch .fl2 h4+.tit .tg{display:none}
 @media (max-height:660px){.buch .pg .tit{min-height:0;gap:5px;padding:12px}.buch .tit .bild{min-height:60px}.tit .tph,.tit .orn{display:none!important}}
