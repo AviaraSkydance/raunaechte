@@ -411,3 +411,5 @@ details>:not(summary){padding-bottom:16px;display:block}
 /* Antworten im Tagebuch: Schreibmaschine mit farbigem Strich (Farbe: --strich) statt liniertem Blatt. Diese Zeile entfernen, dann ist das linierte Blatt wieder da */
 .buch .pg .aw,.buch .fl2 .aw{background:none;box-shadow:none;border-radius:0;border-left:3px solid var(--strich);padding:1px 0 1px 14px;margin-left:6px;line-height:1.6}
 .buch{--strich:#6c9ab6}
+/* Uhrzeit wie im Logbuch, direkt vor der Antwort */
+.buch .pg [data-z]:before{content:attr(data-z);margin-right:.8em;color:#41708c;font:400 .92em CourP,monospace}.buch .pg .lb:before{font-size:.86em}
